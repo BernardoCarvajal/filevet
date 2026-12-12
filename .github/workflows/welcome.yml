@@ -1,40 +1,33 @@
 name: Welcome
 
 on:
-  pull_request_target:
-    types: [opened]
   issues:
     types: [opened]
 
 permissions:
   issues: write
-  pull-requests: write
 
 jobs:
   welcome:
     runs-on: ubuntu-latest
     steps:
-      # Greets only first-time authors. Never checks out or runs PR code.
+      # Greets first-time issue authors. PRs are not greeted: that needs pull_request_target, which zizmor rejects.
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo;
-            const isPr = !!context.payload.pull_request;
-            const item = context.payload.pull_request || context.payload.issue;
+            const item = context.payload.issue;
             const user = item.user.login;
             if (item.user.type === 'Bot' || user.endsWith('[bot]') || user === owner) return;
 
             const { data: prior } = await github.rest.search.issuesAndPullRequests({
-              q: `repo:${owner}/${repo} is:${isPr ? 'pr' : 'issue'} author:${user}`, per_page: 2 });
+              q: `repo:${owner}/${repo} is:issue author:${user}`, per_page: 2 });
             // The item that triggered this run is itself in the count.
             if (prior.total_count > 1) return;
 
             const base = `https://github.com/${owner}/${repo}/blob/master`;
-            const body = isPr
-              ? `Welcome to filevet, @${user}, and thanks for your first pull request.\n\n`
-                + `- CI waits for a maintainer to approve the first run. If it looks stuck, that is on us.\n`
-                + `- [CONTRIBUTING.md](${base}/CONTRIBUTING.md) has the details, including how test samples are generated and never committed.`
-              : `Thanks for opening your first issue, @${user}. A maintainer will take a look.\n\n`
+            const body =
+              `Thanks for opening your first issue, @${user}. A maintainer will take a look.\n\n`
                 + `- [SUPPORT.md](${base}/SUPPORT.md) lists where to ask what.\n`
                 + `- Please do not attach real customer data or real malware.`;
 
