@@ -19,6 +19,20 @@ def test_valid_iban_passes() -> None:
     assert ef.iban_problem(fake_iban(7)) is None
 
 
+@pytest.mark.parametrize("country", sorted(ef.IBAN_LENGTHS))
+def test_iban_for_each_country(country: str) -> None:
+    bban = "0" * (ef.IBAN_LENGTHS[country] - 4)
+    country_digits = "".join(str(int(letter, 36)) for letter in country)
+    check = 98 - int(bban + country_digits + "00") % 97
+    iban = f"{country}{check:02d}{bban}"
+
+    assert ef.iban_problem(iban) is None
+    assert "mod-97" in (ef.iban_problem(iban[:-1] + "1") or "")
+    # Adding or removing a zero leaves the checksum valid, isolating the length check.
+    assert "characters" in (ef.iban_problem(iban[:-1]) or "")
+    assert "characters" in (ef.iban_problem(iban + "0") or "")
+
+
 @pytest.mark.parametrize(
     ("iban", "problem"),
     [
